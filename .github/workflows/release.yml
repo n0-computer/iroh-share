@@ -61,7 +61,7 @@ jobs:
       # per-user installer. It tests each one that this runner can run, and runs
       # packaging/smoke.py after the install, the upgrade and the uninstall.
       - name: Build and test the release files
-        uses: n0-computer/n0-daemon/.github/actions/package@1577432e461072fca143808f564112bf60d82f05 # Frando/packaging
+        uses: n0-computer/n0-daemon/.github/actions/package@efef8f5abfb68ec19dc29f4956d93a8c100dcc0e # Frando/packaging
         with:
           config: packaging/package.toml
           binaries: target
@@ -113,7 +113,7 @@ jobs:
           path: dist
           merge-multiple: true
       # One SHA256SUMS over every file, and release notes that start with the downloads.
-      - uses: n0-computer/n0-daemon/.github/actions/release@1577432e461072fca143808f564112bf60d82f05 # Frando/packaging
+      - uses: n0-computer/n0-daemon/.github/actions/release@efef8f5abfb68ec19dc29f4956d93a8c100dcc0e # Frando/packaging
         with:
           config: packaging/package.toml
           directory: dist
