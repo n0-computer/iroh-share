@@ -1,21 +1,19 @@
 """Checks the installed macOS package of iroh-share on an ephemeral CI runner.
 
-n0-daemon's packaging runs it after the install and after the upgrade, with
-N0_PACKAGE_PHASE and N0_PACKAGE_BINARY set. The release workflow runs it with
-the phase `uninstalled` after the uninstall.
+n0-daemon's packaging runs it after the install, the upgrade and the uninstall,
+with N0_PACKAGE_PHASE and N0_PACKAGE_BINARY set.
 """
 import hashlib
 import json
 import os
 import pathlib
 import subprocess
-import sys
 import tempfile
 import time
 
 if os.environ.get("CI") != "true":
     raise SystemExit("Run this installation test only on an ephemeral CI runner")
-phase = sys.argv[1] if len(sys.argv) > 1 else os.environ["N0_PACKAGE_PHASE"]
+phase = os.environ["N0_PACKAGE_PHASE"]
 home = pathlib.Path.home()
 app = home / "Applications/Iroh Share.app"
 state = home / "Library/Application Support/iroh-share"
@@ -49,7 +47,7 @@ if phase == "install":
 elif phase == "upgrade":
     assert gui_files() == json.loads(record.read_text()), "the upgrade changed the GUI's daemon"
     assert "Seeding" in cli("list"), "the upgrade lost the share"
-elif phase == "uninstalled":
+elif phase == "uninstall":
     assert not app.exists(), "the uninstall left the app"
     assert not (state / "control.addr").exists(), "the uninstall did not stop the daemon"
     assert source.is_file() and (state / "names.json").is_file(), "the uninstall removed user data"

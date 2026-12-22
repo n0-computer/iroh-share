@@ -53,38 +53,21 @@ Filename: "{app}\iroh-share-gui.exe"; Description: "Open Iroh Share"; Flags: now
 Filename: "https://github.com/n0-computer/iroh-content-discovery/releases/latest"; Description: "Get Iroh Link Gateway to browse blake3.net and pkarr.net links"; Flags: shellexec nowait postinstall skipifsilent
 
 ; The service's lifecycle comes from n0-daemon: build.ps1 writes the include
-; with `iroh-share service package-files`. Its own events would run the stop
-; command with the binary of 0.1.15, which does not have it, so these events
-; stop that version's helper first.
-; TODO: drop these events once n0-daemon's include stops a pre-n0-daemon version itself.
-#define N0DaemonOwnEvents
-#include "generated\n0-daemon.iss"
-
+; with `iroh-share service package-files`.
 [Code]
-function PrepareToInstall(var NeedsRestart: Boolean): String;
+// Iroh Share 0.1.15 and older ran the daemon through this helper. It stops
+// before Setup replaces the files.
+function N0DaemonBeforeStop(): String;
 var
   Code: Integer;
   Helper: String;
 begin
+  Result := '';
   Helper := ExpandConstant('{app}\iroh-share-background.exe');
   if FileExists(Helper) then
-  begin
-    Result := '';
     if not (Exec(Helper, 'stop', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0)) then
       Result := 'The background daemon could not be stopped. Close it and retry.';
-  end
-  else
-    Result := N0DaemonPrepareToInstall();
 end;
 
-procedure CurStepChanged(CurStep: TSetupStep);
-begin
-  if CurStep = ssPostInstall then
-    if not N0DaemonInstall() then
-      Log('The service did not start.');
-end;
-
-function InitializeUninstall(): Boolean;
-begin
-  Result := N0DaemonUninstall();
-end;
+#define N0DaemonBeforeStop
+#include "generated\n0-daemon.iss"
