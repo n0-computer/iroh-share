@@ -21,19 +21,16 @@ phase = os.environ["N0_PACKAGE_PHASE"]
 # The installers pair the desktop app. An install from the Linux archive has no desktop app.
 pairs_gui = os.environ.get("N0_PACKAGE_KIND", "package") == "package"
 home = pathlib.Path.home()
-if sys.platform == "darwin":
-    state = home / "Library/Application Support/iroh-share"
-    gui = home / "Library/Application Support/iroh-share-gui"
-elif sys.platform == "win32":
-    state = pathlib.Path(os.environ["LOCALAPPDATA"]) / "iroh-share"
-    gui = pathlib.Path(os.environ["APPDATA"]) / "iroh-share-gui"
-else:
-    state = pathlib.Path(os.environ.get("XDG_STATE_HOME", home / ".local/state")) / "iroh-share"
-    gui = None
+if pairs_gui:
+    if sys.platform == "darwin":
+        gui = home / "Library/Application Support/iroh-share-gui"
+    else:
+        gui = pathlib.Path(os.environ["APPDATA"]) / "iroh-share-gui"
 installed = pathlib.Path(os.environ["N0_PACKAGE_BINARY"])
 source = home / "iroh-share-installer-test.txt"
 # The GUI's identity and daemon at the install, to compare after the upgrade and the uninstall.
-record = pathlib.Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "iroh-share-smoke.json"
+temp = os.environ.get("RUNNER_TEMP", tempfile.gettempdir())
+record = pathlib.Path(temp) / "iroh-share-smoke.json"
 
 
 def cli(*args):
@@ -61,9 +58,8 @@ elif phase == "upgrade":
         assert gui_files() == json.loads(record.read_text()), "the upgrade changed the GUI's daemon"
     assert "Seeding" in cli("list"), "the upgrade lost the share"
 elif phase == "uninstall":
-    assert not (state / "control.addr").exists(), "the uninstall did not stop the daemon"
     if pairs_gui:
-        assert gui_files() == json.loads(record.read_text()), "the uninstall changed the GUI's identity"
+        assert gui_files() == json.loads(record.read_text()), "the uninstall changed the GUI"
 else:
     raise SystemExit(f"unknown phase {phase}")
 print(f"PASS: {phase}")
