@@ -6,9 +6,9 @@ name = "iroh-share"
 # The arguments leading to n0-daemon's commands.
 command = ["service"]
 maintainer = "n0 team <hello@n0.computer>"
-homepage = "https://github.com/n0-computer/iroh-share"
-license = "MIT OR Apache-2.0"
-license-files = ["../LICENSE-MIT", "../LICENSE-APACHE"]
+docs = ["../README.md", "../iroh-share-proto/UI.md"]
+# Follows n0-daemon's text on the installers' pages and in the release notes.
+note = "The desktop app connects to the daemon after the install, and the daemon keeps running when you close the app. To open blake3.net and pkarr.net links, install Iroh Link Gateway and its browser extension from https://github.com/n0-computer/iroh-content-discovery/releases/latest."
 # Pairs the desktop app of the account with the daemon, unless it has a daemon already.
 after-install = [["control", "pair-gui"]]
 
@@ -18,7 +18,6 @@ binaries = ["iroh-share", "iroh-share-gui", "iroh-share-tui"]
 icon = "macos/AppIcon.icns"
 # The desktop app shows in the Dock.
 background = false
-conclusion = "macos/resources/conclusion.html"
 # Removes the LaunchAgent of 0.1.15 and older. Remove it a few releases after the
 # switch to n0-daemon.
 hooks = { preinstall = "macos/app-preinstall" }
@@ -34,8 +33,6 @@ NSDesktopFolderUsageDescription = "Share files from Desktop and save downloaded 
 app-id = "A4875C2E-DAE3-4BE1-A517-8B2648D88F86"
 publisher = "n0-computer"
 icon = "windows/iroh-share.ico"
-files = ["../README.md", "../iroh-share-proto/UI.md"]
-info-before = "windows/install-info.txt"
 start-stop = true
 start-name = "Start background daemon"
 stop-name = "Stop background daemon"
@@ -61,15 +58,6 @@ file = "https://github.com/n0-computer/iroh-content-discovery/releases/latest"
 description = "Get Iroh Link Gateway to browse blake3.net and pkarr.net links"
 
 [archive]
-files = ["../README.md", "../iroh-share-proto/UI.md"]
 # The macOS archive holds the app, and the CLI binaries next to it.
 app = true
 binaries = true
-
-[release]
-file-name = { default = "{name}-{version}-{system}-{arch}.{ext}", setup = "{name}-{version}-{system}-{arch}-setup.{ext}" }
-arches = { x86_64 = "x64", aarch64 = "arm64" }
-notes = "release-notes.md"
-
-[smoke]
-check = "python smoke.py"
