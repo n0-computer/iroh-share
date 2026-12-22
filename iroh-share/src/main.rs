@@ -941,7 +941,8 @@ fn service() -> Daemon {
         .description("Iroh Share daemon")
         .version(env!("CARGO_PKG_VERSION"))
         .bundle_identifier(LABEL)
-        // Every service of the 0.1 installers and the 0.1 systemd example passes this flag.
+        // Upgrades from 0.1.15 and older need this: every service they set up passes the flag.
+        // Remove it a few releases after the switch to n0-daemon.
         .legacy_marker("--no-pairing-ticket")
         .args(["daemon", "--no-pairing-ticket"])
 }
