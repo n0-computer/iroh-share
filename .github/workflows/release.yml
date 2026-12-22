@@ -75,12 +75,43 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./packaging/windows/smoke.ps1
-      - name: Build per-user macOS installer
+      # n0-daemon's packaging builds the pkg from the binaries in staging/. It
+      # installs, upgrades and uninstalls the pkg, and runs packaging/smoke.py
+      # after the install and the upgrade.
+      - name: Stage the macOS binaries
+        id: stage
         if: runner.os == 'macOS'
-        run: python packaging/macos/build.py
-      - name: Test macOS install, upgrade, and uninstall
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          mkdir -p "staging/$TARGET"
+          for binary in iroh-share iroh-share-gui iroh-share-tui; do
+            cp "target/$TARGET/release/$binary" "staging/$TARGET/"
+          done
+          python -c "import tomllib; print('version=' + tomllib.load(open('Cargo.toml', 'rb'))['workspace']['package']['version'])" >> "$GITHUB_OUTPUT"
+      - name: Build and test the per-user macOS installer
         if: runner.os == 'macOS'
-        run: python packaging/macos/smoke.py
+        uses: n0-computer/n0-daemon/.github/actions/package@4cebf87011b090ec6351ee9d0fb946a621ff0275 # Frando/packaging
+        with:
+          config: packaging/package.toml
+          binaries: staging
+          version: ${{ steps.stage.outputs.version }}
+          out: ${{ runner.temp }}/packages
+          smoke: true
+      - name: Check that the uninstall kept the data, and add the pkg to the release
+        if: runner.os == 'macOS'
+        run: |
+          python packaging/smoke.py uninstalled
+          for pkg in "$RUNNER_TEMP"/packages/macos/*.pkg; do
+            name=$(basename "$pkg")
+            mv "$pkg" dist/
+            (cd dist && shasum -a 256 "$name" > "$name.sha256")
+          done
+      - name: Collect the macOS daemon log
+        if: failure() && runner.os == 'macOS'
+        run: |
+          mkdir -p installer-test-logs
+          cp ~/Library/Logs/iroh-share.log installer-test-logs/ || true
       - name: Upload installer test logs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

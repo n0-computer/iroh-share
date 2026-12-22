@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+# Iroh Share 0.1.15 and older ran the daemon through this helper. Its own
+# LaunchAgent goes before the new install replaces it. $1 is the installed binary.
+helper="$(dirname "$1")/iroh-share-background"
+if [ -x "$helper" ]; then
+    "$helper" remove-agent
+fi

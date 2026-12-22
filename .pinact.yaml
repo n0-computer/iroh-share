@@ -3,3 +3,8 @@ version: 3
 
 min_age:
   value: 7 # days, matches the dependabot cooldown
+
+ignore_actions:
+  # n0-daemon's own action, pinned to the same rev as the n0-daemon crate.
+  - name: n0-computer/n0-daemon/.*
+    ref: .*

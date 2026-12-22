@@ -1,0 +1,31 @@
+# The macOS package that n0-daemon's packaging builds for iroh-share.
+
+# The binary, and the service's name.
+name = "iroh-share"
+# The arguments leading to n0-daemon's commands.
+command = ["service"]
+maintainer = "n0 team <hello@n0.computer>"
+homepage = "https://github.com/n0-computer/iroh-share"
+license = "MIT OR Apache-2.0"
+# Pairs the desktop app of the account with the daemon, unless it has a daemon already.
+after-install = [["control", "pair-gui"]]
+
+[macos]
+bundle-id = "computer.n0.iroh-share"
+executable = "iroh-share-gui"
+binaries = ["iroh-share", "iroh-share-gui", "iroh-share-tui"]
+icon = "macos/AppIcon.icns"
+# The desktop app shows in the Dock.
+background = false
+welcome = "macos/resources/welcome.html"
+conclusion = "macos/resources/conclusion.html"
+hooks = { preinstall = "macos/app-preinstall" }
+
+[macos.info]
+NSHighResolutionCapable = true
+NSDownloadsFolderUsageDescription = "Share files from Downloads and save downloaded content there."
+NSDocumentsFolderUsageDescription = "Share files from Documents and save downloaded content there."
+NSDesktopFolderUsageDescription = "Share files from Desktop and save downloaded content there."
+
+[smoke]
+check = "python smoke.py"

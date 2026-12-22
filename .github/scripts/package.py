@@ -38,26 +38,28 @@ def package(target: str) -> pathlib.Path:
         if "apple" in target:
             with (root / "Cargo.toml").open("rb") as manifest:
                 version = tomllib.load(manifest)["workspace"]["package"]["version"]
+            # The archive's app matches the one in the pkg, which n0-daemon's packaging builds.
+            packaging = root / "packaging"
+            with (packaging / "package.toml").open("rb") as config:
+                macos = tomllib.load(config)["macos"]
             contents = bundle / "Iroh Share.app" / "Contents"
             (contents / "MacOS").mkdir(parents=True)
             (contents / "Resources").mkdir()
-            shutil.copy2(root / "packaging" / "macos" / "AppIcon.icns", contents / "Resources" / "AppIcon.icns")
-            for binary in ("iroh-share", "iroh-share-gui", "iroh-share-tui"):
+            shutil.copy2(packaging / macos["icon"], contents / "Resources" / "AppIcon.icns")
+            for binary in macos["binaries"]:
                 shutil.copy2(binaries / binary, contents / "MacOS" / binary)
             with (contents / "Info.plist").open("wb") as file:
                 plistlib.dump({
-                    "CFBundleExecutable": "iroh-share-gui",
+                    "CFBundleExecutable": macos["executable"],
                     "CFBundleIconFile": "AppIcon",
-                    "CFBundleIdentifier": "computer.n0.iroh-share",
+                    "CFBundleIdentifier": macos["bundle-id"],
                     "CFBundleName": "Iroh Share",
                     "CFBundlePackageType": "APPL",
                     "CFBundleShortVersionString": version,
                     "CFBundleVersion": version,
-                    "NSHighResolutionCapable": True,
-                    "LSMinimumSystemVersion": "13.0",
-                    "NSDownloadsFolderUsageDescription": "Share files from Downloads and save downloaded content there.",
-                    "NSDocumentsFolderUsageDescription": "Share files from Documents and save downloaded content there.",
-                    "NSDesktopFolderUsageDescription": "Share files from Desktop and save downloaded content there.",
+                    "LSUIElement": macos["background"],
+                    "LSMinimumSystemVersion": macos.get("minimum", "13.0"),
+                    **macos["info"],
                 }, file)
             subprocess.run(["codesign", "--force", "--deep", "--sign", "-", str(bundle / "Iroh Share.app")], check=True)
         archive = dist / (name + (".zip" if windows else ".tar.gz"))
