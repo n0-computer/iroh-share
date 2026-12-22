@@ -162,14 +162,22 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - name: Give the archives versioned names
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: python3 .github/scripts/release.py prepare dist "$RELEASE_TAG"
+      - name: Write one SHA256SUMS for the release
+        uses: n0-computer/n0-daemon/.github/actions/checksums@fc82db74f37ea735aca947e9c70e8f16d1239751 # Frando/packaging
+        with:
+          directory: dist
       - name: Publish release assets
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          # Versioned archive names, one SHA256SUMS, and download links first.
-          python3 .github/scripts/release.py dist "$GH_REPO" "$RELEASE_TAG" > notes.md
+          # Download links first.
+          python3 .github/scripts/release.py notes dist "$RELEASE_TAG" "$GH_REPO" > notes.md
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" dist/* --clobber
           else

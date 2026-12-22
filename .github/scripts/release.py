@@ -1,12 +1,12 @@
 """Prepare downloaded build artifacts for a release.
 
-Gives the binary archives versioned names like the installers, replaces the
-per-file checksums with one SHA256SUMS, and prints the download section that
-heads the release notes.
+Gives the binary archives versioned names like the installers, removes the
+per-file checksums, and prints the download section that heads the release
+notes.
 
-Usage: release.py DIST REPO TAG
+Usage: release.py prepare DIST TAG, then release.py notes DIST TAG REPO
+once n0-daemon's checksums action has written SHA256SUMS.
 """
-import hashlib
 from pathlib import Path
 import sys
 
@@ -26,10 +26,6 @@ def prepare(dist, version):
         archive = dist / f"iroh-share-{target}"
         if archive.exists():
             archive.rename(dist / f"iroh-share-{version}-{name}")
-    files = sorted(path for path in dist.iterdir() if path.is_file())
-    lines = [f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n" for path in files]
-    (dist / "SHA256SUMS").write_text("".join(lines))
-    return sorted(path.name for path in dist.iterdir())
 
 
 def notes(repo, tag, version, files):
@@ -65,6 +61,9 @@ def notes(repo, tag, version, files):
 
 
 if __name__ == "__main__":
-    dist, repo, tag = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+    command, dist, tag = sys.argv[1], Path(sys.argv[2]), sys.argv[3]
     version = tag.removeprefix("v")
-    print(notes(repo, tag, version, prepare(dist, version)))
+    if command == "prepare":
+        prepare(dist, version)
+    else:
+        print(notes(sys.argv[4], tag, version, sorted(path.name for path in dist.iterdir())))
