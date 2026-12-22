@@ -56,20 +56,16 @@ jobs:
       - name: Build binaries
         run: cargo build --release --locked ${{ matrix.packages }} --target ${{ matrix.target }}
       # n0-daemon's packaging builds the archive, and on macOS and Windows the
-      # per-user installer. It tests each one that this runner can run, and runs
-      # packaging/smoke.py after the install, the upgrade and the uninstall.
+      # per-user installer. It tests each one that this runner can run, runs
+      # packaging/smoke.py after the install, the upgrade and the uninstall, and
+      # uploads the files for the release.
       - name: Build and test the release files
-        uses: n0-computer/n0-daemon/.github/actions/package@efef8f5abfb68ec19dc29f4956d93a8c100dcc0e # Frando/packaging
+        uses: n0-computer/n0-daemon/.github/actions/package@7a3e22a5a5eab334acec7f308b7397575b62e656 # Frando/packaging
         with:
           config: packaging/package.toml
           binaries: target
           out: dist
           smoke: true
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: iroh-share-${{ matrix.target }}
-          path: dist/*
-          if-no-files-found: error
 
   # DSM 6 and DSM 7 packages from the static x86_64 and aarch64 Linux archives.
   synology:
@@ -81,15 +77,16 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: iroh-share-*-unknown-linux-musl
+          pattern: n0-packages-linux-*
           path: dist
           merge-multiple: true
       # The runner's Python 3.12 has tomllib, which the builder needs.
       - name: Build Synology packages
         run: python3 packaging/synology/build.py dist
+      # The release action downloads every n0-packages- artifact.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: iroh-share-synology
+          name: n0-packages-synology
           path: dist/*.spk
           if-no-files-found: error
 
@@ -100,16 +97,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout: packaging
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          path: dist
-          merge-multiple: true
-      # One SHA256SUMS over every file, and release notes that start with the downloads.
-      - uses: n0-computer/n0-daemon/.github/actions/release@efef8f5abfb68ec19dc29f4956d93a8c100dcc0e # Frando/packaging
+      # It downloads every n0-packages- artifact, writes one SHA256SUMS over them,
+      # and starts the release notes with the downloads.
+      - uses: n0-computer/n0-daemon/.github/actions/release@7a3e22a5a5eab334acec7f308b7397575b62e656 # Frando/packaging
         with:
           config: packaging/package.toml
-          directory: dist
