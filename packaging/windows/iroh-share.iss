@@ -38,7 +38,8 @@ Source: "..\..\iroh-share-proto\UI.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "iroh-share.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [InstallDelete]
-; Iroh Share 0.1.15 and older ran the daemon through this helper.
+; Iroh Share 0.1.15 and older ran the daemon through this helper. Upgrades from
+; them need this. Remove it a few releases after the switch to n0-daemon.
 Type: files; Name: "{app}\iroh-share-background.exe"
 
 [Icons]
@@ -64,7 +65,8 @@ var
   Helper: String;
 begin
   Result := True;
-  { Iroh Share 0.1.15 and older ran the daemon through this helper. }
+  { Iroh Share 0.1.15 and older ran the daemon through this helper. Upgrades from
+    them need this branch. Remove it a few releases after the switch to n0-daemon. }
   Helper := ExpandConstant('{app}\iroh-share-background.exe');
   if FileExists(Helper) then
     Result := Exec(Helper, 'stop', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0)
