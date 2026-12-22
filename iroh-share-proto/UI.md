@@ -223,8 +223,8 @@ requests are not attributed to collections; counts describe requests, not people
 
 `Shutdown` asks the daemon to stop gracefully; it uses the same endpoint allowlist
 as other control requests. The response acknowledges the request, not completion
-of shutdown. Installer helpers wait for the daemon's state-directory lock to be
-released before replacing binaries or reporting that the daemon is stopped.
+of shutdown. Installers stop the service with `iroh-share service stop`, which
+waits until the daemon exits, before they replace binaries.
 
 Local installer setup can authenticate as the local owner using
 `ControlClient::connect_local`, mint an invitation, and redeem it for a new GUI

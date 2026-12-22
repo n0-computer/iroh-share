@@ -1,26 +1,34 @@
 # Windows per-user installer
 
 Run `iroh-share-<version>-windows-x64-setup.exe` from the release. Setup installs
-under `%LOCALAPPDATA%\Programs\Iroh Share`, adds Start menu shortcuts, and starts
-the daemon in the background for the current account. It registers the daemon to
-start at login; administrator access is not required. This is a per-user login
-process, not a Windows system service, and does not run before login.
+under `%LOCALAPPDATA%\Programs\Iroh Share`, adds Start menu shortcuts, and
+installs the daemon as a service of your account. The service starts at login
+from the registry's Run key, and needs no administrator rights. It is not a
+Windows system service, and it does not run before login.
 
 A new desktop configuration is paired automatically using a one-time invitation.
 The GUI keeps its own endpoint identity. An existing GUI connection, including a
 remote daemon, is preserved. Local folder integration is enabled for the
 installer-paired daemon. Closing the GUI leaves the daemon running.
 
-The Start menu includes **Start background daemon** and **Stop background daemon**.
-Windows **Settings → Apps → Startup** controls whether it starts at login. The
-helper `iroh-share-background.exe --setup-gui` retries initial setup;
-`iroh-share-background.exe stop` stops the local daemon gracefully. Logs are
-`%LOCALAPPDATA%\iroh-share\daemon.log` and `launcher.log`. Daemon output rotates
-to `daemon.previous.log` on startup once the current log exceeds 5 MiB.
+The Start menu includes **Start background daemon** and **Stop background
+daemon**. They run `iroh-share.exe service start --user` and
+`iroh-share.exe service stop --user`. On Windows 11 24H2 and later, the daemon
+starts at sign-in without a console window, and the shortcuts open none. Older
+versions of Windows show a console window for a moment.
 
-Upgrades stop the daemon before replacing its binaries and start it afterwards.
-Uninstall stops it and removes the installed files and login entry. Saved daemon
-state, GUI identity/settings, and shared/downloaded files remain on disk. The
+Windows **Settings → Apps → Startup** lists the service as iroh-share, and
+controls whether it starts at login. To retry the setup, run
+`iroh-share.exe service install --user --inplace` and then
+`iroh-share.exe control pair-gui` in the install folder. The log is
+`%LOCALAPPDATA%\iroh-share\iroh-share.log`. Once it is larger than 5 MiB, its
+contents move to `iroh-share.previous.log`.
+
+An upgrade stops the daemon before it replaces the binaries, and starts it
+again afterwards. An upgrade from 0.1.15 or older also removes the old
+`iroh-share-background.exe` helper and its login entry. Uninstall removes the
+service, the installed files and the login entry. Saved daemon state, GUI
+identity and settings, and shared and downloaded files stay on disk. The
 installer is unsigned, like the standalone binaries.
 
 The release workflow builds the installer with Inno Setup and tests silent
