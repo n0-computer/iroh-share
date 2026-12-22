@@ -53,22 +53,9 @@ Filename: "{app}\iroh-share-gui.exe"; Description: "Open Iroh Share"; Flags: now
 Filename: "https://github.com/n0-computer/iroh-content-discovery/releases/latest"; Description: "Get Iroh Link Gateway to browse blake3.net and pkarr.net links"; Flags: shellexec nowait postinstall skipifsilent
 
 [Code]
-const
-  { The exit code of `iroh-share service status` when no service is installed. }
-  NotInstalled = 4;
-
 function RunCli(Parameters: String; var Code: Integer): Boolean;
 begin
   Result := Exec(ExpandConstant('{app}\iroh-share.exe'), Parameters, '', SW_HIDE, ewWaitUntilTerminated, Code);
-end;
-
-function IsServiceInstalled(): Boolean;
-var
-  Code: Integer;
-begin
-  Result := False;
-  if FileExists(ExpandConstant('{app}\iroh-share.exe')) then
-    Result := RunCli('service status --user', Code) and (Code <> NotInstalled);
 end;
 
 function StopDaemon(): Boolean;
@@ -81,8 +68,8 @@ begin
   Helper := ExpandConstant('{app}\iroh-share-background.exe');
   if FileExists(Helper) then
     Result := Exec(Helper, 'stop', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0)
-  else if IsServiceInstalled() then
-    Result := RunCli('service stop --user', Code) and (Code = 0);
+  else if FileExists(ExpandConstant('{app}\iroh-share.exe')) then
+    Result := RunCli('service stop --user --if-installed', Code) and (Code = 0);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -96,9 +83,7 @@ function InitializeUninstall(): Boolean;
 var
   Code: Integer;
 begin
-  Result := True;
-  if IsServiceInstalled() then
-    Result := RunCli('service uninstall --user --yes', Code) and (Code = 0);
+  Result := RunCli('service uninstall --user --yes --if-installed', Code) and (Code = 0);
   if not Result then
     SuppressibleMsgBox('The daemon could not be stopped. Close it and retry uninstalling. Your data has not been removed.', mbError, MB_OK, IDOK);
 end;
