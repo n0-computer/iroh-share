@@ -67,50 +67,47 @@ jobs:
           done
       - name: Package binaries and checksums
         run: python .github/scripts/package.py ${{ matrix.target }}
-      - name: Build per-user Windows installer
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: ./packaging/windows/build.ps1
-      - name: Test Windows install, upgrade, and uninstall
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: ./packaging/windows/smoke.ps1
-      # n0-daemon's packaging builds the pkg from the binaries in staging/. It
-      # installs, upgrades and uninstalls the pkg, and runs packaging/smoke.py
-      # after each step.
-      - name: Stage the macOS binaries
+      # n0-daemon's packaging builds the macOS pkg or the Windows installer from
+      # the binaries in staging/. It installs, upgrades and uninstalls the
+      # package, and runs packaging/smoke.py after each step.
+      - name: Stage the binaries for the installer
         id: stage
-        if: runner.os == 'macOS'
+        if: runner.os != 'Linux'
+        shell: bash
         env:
           TARGET: ${{ matrix.target }}
+          SUFFIX: ${{ runner.os == 'Windows' && '.exe' || '' }}
         run: |
           mkdir -p "staging/$TARGET"
           for binary in iroh-share iroh-share-gui iroh-share-tui; do
-            cp "target/$TARGET/release/$binary" "staging/$TARGET/"
+            cp "target/$TARGET/release/$binary$SUFFIX" "staging/$TARGET/"
           done
           python -c "import tomllib; print('version=' + tomllib.load(open('Cargo.toml', 'rb'))['workspace']['package']['version'])" >> "$GITHUB_OUTPUT"
-      - name: Build and test the per-user macOS installer
-        if: runner.os == 'macOS'
-        uses: n0-computer/n0-daemon/.github/actions/package@f0bf67a5d67eb577acdede8e8059698bb30b8de2 # Frando/packaging
+      - name: Build and test the per-user installer
+        if: runner.os != 'Linux'
+        uses: n0-computer/n0-daemon/.github/actions/package@fc82db74f37ea735aca947e9c70e8f16d1239751 # Frando/packaging
         with:
           config: packaging/package.toml
           binaries: staging
           version: ${{ steps.stage.outputs.version }}
-          out: ${{ runner.temp }}/packages
+          out: installers
           smoke: true
-      - name: Add the pkg to the release
-        if: runner.os == 'macOS'
-        run: |
-          for pkg in "$RUNNER_TEMP"/packages/macos/*.pkg; do
-            name=$(basename "$pkg")
-            mv "$pkg" dist/
-            (cd dist && shasum -a 256 "$name" > "$name.sha256")
-          done
+      - name: Add the installer to the release
+        if: runner.os != 'Linux'
+        shell: bash
+        # The packaging writes the installer into a directory named after the system.
+        run: mv installers/*/* dist/
       - name: Collect the macOS daemon log
         if: failure() && runner.os == 'macOS'
         run: |
           mkdir -p installer-test-logs
           cp ~/Library/Logs/iroh-share.log installer-test-logs/ || true
+      - name: Collect the Windows daemon log
+        if: failure() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force installer-test-logs | Out-Null
+          Copy-Item "$env:LOCALAPPDATA\iroh-share\iroh-share*.log" installer-test-logs -ErrorAction SilentlyContinue
       - name: Upload installer test logs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

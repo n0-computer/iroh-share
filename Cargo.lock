@@ -3288,7 +3288,7 @@ dependencies = [
 [[package]]
 name = "n0-daemon"
 version = "0.1.0"
-source = "git+https://github.com/n0-computer/n0-daemon?rev=f0bf67a5d67eb577acdede8e8059698bb30b8de2#f0bf67a5d67eb577acdede8e8059698bb30b8de2"
+source = "git+https://github.com/n0-computer/n0-daemon?rev=fc82db74f37ea735aca947e9c70e8f16d1239751#fc82db74f37ea735aca947e9c70e8f16d1239751"
 dependencies = [
  "clap",
  "derive_more",

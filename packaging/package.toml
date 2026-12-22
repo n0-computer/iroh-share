@@ -1,4 +1,4 @@
-# The macOS package that n0-daemon's packaging builds for iroh-share.
+# The macOS package and the Windows installer that n0-daemon's packaging builds for iroh-share.
 
 # The binary, and the service's name.
 name = "iroh-share"
@@ -26,6 +26,36 @@ NSHighResolutionCapable = true
 NSDownloadsFolderUsageDescription = "Share files from Downloads and save downloaded content there."
 NSDocumentsFolderUsageDescription = "Share files from Documents and save downloaded content there."
 NSDesktopFolderUsageDescription = "Share files from Desktop and save downloaded content there."
+
+[windows]
+# Fixed for the life of the app, so that upgrades find the earlier install.
+app-id = "A4875C2E-DAE3-4BE1-A517-8B2648D88F86"
+publisher = "n0-computer"
+icon = "windows/iroh-share.ico"
+files = ["../README.md", "../iroh-share-proto/UI.md"]
+info-before = "windows/install-info.txt"
+start-stop = true
+start-name = "Start background daemon"
+stop-name = "Stop background daemon"
+# Stops the helper of 0.1.15 and older, and removes it.
+extra = "windows/extra.iss"
+
+[[windows.shortcuts]]
+name = "Iroh Share"
+file = "iroh-share-gui.exe"
+icon = true
+
+[[windows.shortcuts]]
+name = "Get Iroh Link Gateway"
+file = "https://github.com/n0-computer/iroh-content-discovery/releases/latest"
+
+[[windows.run]]
+file = "iroh-share-gui.exe"
+description = "Open Iroh Share"
+
+[[windows.run]]
+file = "https://github.com/n0-computer/iroh-content-discovery/releases/latest"
+description = "Get Iroh Link Gateway to browse blake3.net and pkarr.net links"
 
 [smoke]
 check = "python smoke.py"
