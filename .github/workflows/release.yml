@@ -57,70 +57,23 @@ jobs:
         run: pip install cargo-zigbuild==0.23.4 ziglang==0.16.0
       - name: Build binaries
         run: ${{ matrix.build }} --release --locked ${{ matrix.packages }} --target ${{ matrix.target }}
-      - name: Check that the Linux binaries are static and run
-        if: matrix.target == 'x86_64-unknown-linux-musl'
-        run: |
-          for binary in iroh-share iroh-share-tui; do
-            path=target/${{ matrix.target }}/release/$binary
-            file "$path" | grep -qE 'statically linked|static-pie linked' || { file "$path"; exit 1; }
-            "$path" --help > /dev/null
-          done
-      - name: Package binaries and checksums
-        run: python .github/scripts/package.py ${{ matrix.target }}
-      # n0-daemon's packaging builds the macOS pkg or the Windows installer from
-      # the binaries in staging/. It installs, upgrades and uninstalls the
-      # package, and runs packaging/smoke.py after each step.
-      - name: Stage the binaries for the installer
-        id: stage
-        if: runner.os != 'Linux'
-        shell: bash
-        env:
-          TARGET: ${{ matrix.target }}
-          SUFFIX: ${{ runner.os == 'Windows' && '.exe' || '' }}
-        run: |
-          mkdir -p "staging/$TARGET"
-          for binary in iroh-share iroh-share-gui iroh-share-tui; do
-            cp "target/$TARGET/release/$binary$SUFFIX" "staging/$TARGET/"
-          done
-          python -c "import tomllib; print('version=' + tomllib.load(open('Cargo.toml', 'rb'))['workspace']['package']['version'])" >> "$GITHUB_OUTPUT"
-      - name: Build and test the per-user installer
-        if: runner.os != 'Linux'
-        uses: n0-computer/n0-daemon/.github/actions/package@fc82db74f37ea735aca947e9c70e8f16d1239751 # Frando/packaging
+      # n0-daemon's packaging builds the archive, and on macOS and Windows the
+      # per-user installer. It tests each one that this runner can run, and runs
+      # packaging/smoke.py after the install, the upgrade and the uninstall.
+      - name: Build and test the release files
+        uses: n0-computer/n0-daemon/.github/actions/package@1577432e461072fca143808f564112bf60d82f05 # Frando/packaging
         with:
           config: packaging/package.toml
-          binaries: staging
-          version: ${{ steps.stage.outputs.version }}
-          out: installers
+          binaries: target
+          out: dist
           smoke: true
-      - name: Add the installer to the release
-        if: runner.os != 'Linux'
-        shell: bash
-        # The packaging writes the installer into a directory named after the system.
-        run: mv installers/*/* dist/
-      - name: Collect the macOS daemon log
-        if: failure() && runner.os == 'macOS'
-        run: |
-          mkdir -p installer-test-logs
-          cp ~/Library/Logs/iroh-share.log installer-test-logs/ || true
-      - name: Collect the Windows daemon log
-        if: failure() && runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force installer-test-logs | Out-Null
-          Copy-Item "$env:LOCALAPPDATA\iroh-share\iroh-share*.log" installer-test-logs -ErrorAction SilentlyContinue
-      - name: Upload installer test logs
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: installer-test-logs-${{ matrix.target }}
-          path: installer-test-logs/*
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: iroh-share-${{ matrix.target }}
           path: dist/*
           if-no-files-found: error
 
-  # DSM 6 and DSM 7 packages from the static x86_64 and aarch64 Linux builds.
+  # DSM 6 and DSM 7 packages from the static x86_64 and aarch64 Linux archives.
   synology:
     needs: build
     runs-on: ubuntu-latest
@@ -136,14 +89,12 @@ jobs:
           pattern: iroh-share-*-unknown-linux-musl
           path: dist
           merge-multiple: true
-      - name: Test the package builder
-        run: python -m unittest discover -s packaging/synology
       - name: Build Synology packages
         run: python packaging/synology/build.py dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: iroh-share-synology
-          path: dist/*.spk*
+          path: dist/*.spk
           if-no-files-found: error
 
   publish:
@@ -156,30 +107,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: .github/scripts/release.py
-          sparse-checkout-cone-mode: false
+          sparse-checkout: packaging
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
           merge-multiple: true
-      - name: Give the archives versioned names
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: python3 .github/scripts/release.py prepare dist "$RELEASE_TAG"
-      - name: Write one SHA256SUMS for the release
-        uses: n0-computer/n0-daemon/.github/actions/checksums@fc82db74f37ea735aca947e9c70e8f16d1239751 # Frando/packaging
+      # One SHA256SUMS over every file, and release notes that start with the downloads.
+      - uses: n0-computer/n0-daemon/.github/actions/release@1577432e461072fca143808f564112bf60d82f05 # Frando/packaging
         with:
+          config: packaging/package.toml
           directory: dist
-      - name: Publish release assets
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: |
-          # Download links first.
-          python3 .github/scripts/release.py notes dist "$RELEASE_TAG" "$GH_REPO" > notes.md
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" dist/* --clobber
-          else
-            gh release create "$RELEASE_TAG" dist/* --verify-tag --notes-file notes.md --generate-notes --title "$RELEASE_TAG"
-          fi

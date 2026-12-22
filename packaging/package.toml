@@ -1,4 +1,5 @@
-# The macOS package and the Windows installer that n0-daemon's packaging builds for iroh-share.
+# The release files that n0-daemon's packaging builds for iroh-share: the
+# archives, the macOS package and the Windows installer.
 
 # The binary, and the service's name.
 name = "iroh-share"
@@ -7,17 +8,16 @@ command = ["service"]
 maintainer = "n0 team <hello@n0.computer>"
 homepage = "https://github.com/n0-computer/iroh-share"
 license = "MIT OR Apache-2.0"
+license-files = ["../LICENSE-MIT", "../LICENSE-APACHE"]
 # Pairs the desktop app of the account with the daemon, unless it has a daemon already.
 after-install = [["control", "pair-gui"]]
 
 [macos]
-bundle-id = "computer.n0.iroh-share"
 executable = "iroh-share-gui"
 binaries = ["iroh-share", "iroh-share-gui", "iroh-share-tui"]
 icon = "macos/AppIcon.icns"
 # The desktop app shows in the Dock.
 background = false
-welcome = "macos/resources/welcome.html"
 conclusion = "macos/resources/conclusion.html"
 hooks = { preinstall = "macos/app-preinstall" }
 
@@ -56,6 +56,17 @@ description = "Open Iroh Share"
 [[windows.run]]
 file = "https://github.com/n0-computer/iroh-content-discovery/releases/latest"
 description = "Get Iroh Link Gateway to browse blake3.net and pkarr.net links"
+
+[archive]
+files = ["../README.md", "../iroh-share-proto/UI.md"]
+# The macOS archive holds the app, and the CLI binaries next to it.
+app = true
+binaries = true
+
+[release]
+file-name = { default = "{name}-{version}-{system}-{arch}.{ext}", setup = "{name}-{version}-{system}-{arch}-setup.{ext}" }
+arches = { x86_64 = "x64", aarch64 = "arm64" }
+notes = "release-notes.md"
 
 [smoke]
 check = "python smoke.py"

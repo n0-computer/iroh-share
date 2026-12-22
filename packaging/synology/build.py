@@ -1,10 +1,9 @@
 """Build Synology packages (.spk) for DSM 6 and DSM 7.
 
 Takes the static Linux release archives for x86_64 and aarch64 from dist/
-and writes iroh-share-<version>-dsm6.spk and -dsm7.spk with checksums.
+and writes iroh-share-<version>-dsm6.spk and -dsm7.spk.
 Both are noarch: bin/iroh-share picks the binary for the NAS at runtime.
 """
-import hashlib
 import io
 import json
 import pathlib
@@ -15,7 +14,8 @@ import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HERE = ROOT / "packaging" / "synology"
-ARCHES = {"x86_64": "x86_64-unknown-linux-musl", "aarch64": "aarch64-unknown-linux-musl"}
+# The NAS architecture, with the name of the Linux release archive for it.
+ARCHES = {"x86_64": "x64", "aarch64": "arm64"}
 BINARIES = ("iroh-share", "iroh-share-tui")
 # Package Center expects these scripts; they have nothing to do here.
 NO_OP_SCRIPTS = ("preinst", "postinst", "preuninst", "postuninst")
@@ -55,17 +55,18 @@ def add_dir(archive: tarfile.TarFile, name: str) -> None:
     archive.addfile(member)
 
 
-def payload(dist: pathlib.Path) -> bytes:
+def payload(dist: pathlib.Path, version: str) -> bytes:
     """The files installed to /var/packages/iroh-share/target."""
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w:gz") as package:
         add(package, "bin/iroh-share", (HERE / "bin" / "iroh-share").read_bytes(), 0o755)
         for license in ("LICENSE-APACHE", "LICENSE-MIT"):
             add(package, license, (ROOT / license).read_bytes(), 0o644)
-        for arch, target in ARCHES.items():
-            with tarfile.open(dist / f"iroh-share-{target}.tar.gz") as release:
+        for arch, release_arch in ARCHES.items():
+            name = f"iroh-share-{version}-linux-{release_arch}"
+            with tarfile.open(dist / f"{name}.tar.gz") as release:
                 for binary in BINARIES:
-                    data = release.extractfile(f"iroh-share-{target}/{binary}").read()
+                    data = release.extractfile(f"{name}/{binary}").read()
                     add(package, f"bin/{arch}/{binary}", data, 0o755)
     return buffer.getvalue()
 
@@ -76,7 +77,7 @@ def build(dist: pathlib.Path, dsm: int) -> pathlib.Path:
     spk = dist / f"iroh-share-{version}-dsm{dsm}.spk"
     with tarfile.open(spk, "w") as out:
         add(out, "INFO", info(version, dsm).encode(), 0o644)
-        add(out, "package.tgz", payload(dist), 0o644)
+        add(out, "package.tgz", payload(dist, version), 0o644)
         add(out, "PACKAGE_ICON.PNG", (ROOT / "assets" / "icon-72.png").read_bytes(), 0o644)
         add(out, "PACKAGE_ICON_256.PNG", (ROOT / "assets" / "icon-256.png").read_bytes(), 0o644)
         add_dir(out, "scripts")
@@ -89,8 +90,6 @@ def build(dist: pathlib.Path, dsm: int) -> pathlib.Path:
             add_dir(out, "conf")
             privilege = json.dumps({"defaults": {"run-as": "package"}}).encode()
             add(out, "conf/privilege", privilege, 0o644)
-    checksum = hashlib.sha256(spk.read_bytes()).hexdigest()
-    spk.with_name(spk.name + ".sha256").write_text(f"{checksum}  {spk.name}\n")
     print(spk)
     return spk
 
