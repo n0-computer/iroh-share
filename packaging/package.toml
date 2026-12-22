@@ -19,6 +19,8 @@ icon = "macos/AppIcon.icns"
 # The desktop app shows in the Dock.
 background = false
 conclusion = "macos/resources/conclusion.html"
+# Removes the LaunchAgent of 0.1.15 and older. Remove it a few releases after the
+# switch to n0-daemon.
 hooks = { preinstall = "macos/app-preinstall" }
 
 [macos.info]
@@ -37,7 +39,8 @@ info-before = "windows/install-info.txt"
 start-stop = true
 start-name = "Start background daemon"
 stop-name = "Stop background daemon"
-# Stops the helper of 0.1.15 and older, and removes it.
+# Stops the helper of 0.1.15 and older, and removes it. Remove it a few releases
+# after the switch to n0-daemon.
 extra = "windows/extra.iss"
 
 [[windows.shortcuts]]

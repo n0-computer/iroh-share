@@ -1,11 +1,13 @@
 ;; The parts of the installer that n0-daemon's packaging does not write.
 
 [InstallDelete]
-; Iroh Share 0.1.15 and older ran the daemon through this helper.
+; Iroh Share 0.1.15 and older ran the daemon through this helper. Upgrades from
+; them need this. Remove it a few releases after the switch to n0-daemon.
 Type: files; Name: "{app}\iroh-share-background.exe"
 
 [Code]
-// The helper of 0.1.15 and older stops before Setup replaces the files.
+// The helper of 0.1.15 and older stops before Setup replaces the files. Upgrades
+// from them need this. Remove it a few releases after the switch to n0-daemon.
 function N0DaemonBeforeStop(): String;
 var
   Code: Integer;
