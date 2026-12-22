@@ -937,6 +937,7 @@ async fn daemon(
 fn service() -> Daemon {
     Daemon::new(NAME)
         .label(LABEL)
+        .display_name("Iroh Share")
         .description("Iroh Share daemon")
         .version(env!("CARGO_PKG_VERSION"))
         .bundle_identifier(LABEL)

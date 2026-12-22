@@ -17,7 +17,7 @@ daemon**. They run `iroh-share.exe service start --user` and
 starts at sign-in without a console window, and the shortcuts open none. Older
 versions of Windows show a console window for a moment.
 
-Windows **Settings → Apps → Startup** lists the service as iroh-share, and
+Windows **Settings → Apps → Startup** lists the service as Iroh Share, and
 controls whether it starts at login. To retry the setup, run
 `iroh-share.exe service install --user --inplace` and then
 `iroh-share.exe control pair-gui` in the install folder. The log is
@@ -25,11 +25,11 @@ controls whether it starts at login. To retry the setup, run
 contents move to `iroh-share.previous.log`.
 
 An upgrade stops the daemon before it replaces the binaries, and starts it
-again afterwards. An upgrade from 0.1.15 or older also removes the old
-`iroh-share-background.exe` helper and its login entry. Uninstall removes the
-service, the installed files and the login entry. Saved daemon state, GUI
-identity and settings, and shared and downloaded files stay on disk. The
-installer is unsigned, like the standalone binaries.
+again afterwards. An upgrade from 0.1.15 or older also stops and removes the
+old `iroh-share-background.exe` helper, and replaces its login entry. Uninstall
+removes the service, the installed files and the login entry. Saved daemon
+state, GUI identity and settings, and shared and downloaded files stay on disk.
+The installer is unsigned, like the standalone binaries.
 
 The release workflow builds the installer with Inno Setup and tests silent
 installation, local pairing, sharing, upgrade, uninstall, and preservation of

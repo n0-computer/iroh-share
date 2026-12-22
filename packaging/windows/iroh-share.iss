@@ -41,10 +41,6 @@ Source: "iroh-share.ico"; DestDir: "{app}"; Flags: ignoreversion
 ; Iroh Share 0.1.15 and older ran the daemon through this helper.
 Type: files; Name: "{app}\iroh-share-background.exe"
 
-[Registry]
-; The login entry of 0.1.15 and older. The service install writes its own.
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Iroh Share"; Flags: deletevalue
-
 [Icons]
 Name: "{group}\Iroh Share"; Filename: "{app}\iroh-share-gui.exe"; WorkingDir: "{app}"; IconFilename: "{app}\iroh-share.ico"
 Name: "{group}\Start background daemon"; Filename: "{app}\iroh-share.exe"; Parameters: "service start --user"; WorkingDir: "{app}"; IconFilename: "{app}\iroh-share.ico"
