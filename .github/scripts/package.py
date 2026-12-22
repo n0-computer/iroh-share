@@ -23,7 +23,7 @@ def package(target: str) -> pathlib.Path:
     # Linux releases are static musl builds without the GUI, which needs
     # X11, Wayland and OpenGL at runtime.
     if "linux" in target:
-        included = ("iroh-share", "iroh-share-background", "iroh-share-tui")
+        included = ("iroh-share", "iroh-share-tui")
     else:
         included = ("iroh-share", "iroh-share-tui", "iroh-share-gui")
     with tempfile.TemporaryDirectory() as temporary:
@@ -31,8 +31,6 @@ def package(target: str) -> pathlib.Path:
         bundle.mkdir()
         for binary in included:
             shutil.copy2(binaries / (binary + suffix), bundle / (binary + suffix))
-        if windows:
-            shutil.copy2(binaries / "iroh-share-background.exe", bundle / "iroh-share-background.exe")
         shutil.copy2(root / "README.md", bundle / "README.md")
         for license in ("LICENSE-APACHE", "LICENSE-MIT"):
             shutil.copy2(root / license, bundle / license)
@@ -44,7 +42,7 @@ def package(target: str) -> pathlib.Path:
             (contents / "MacOS").mkdir(parents=True)
             (contents / "Resources").mkdir()
             shutil.copy2(root / "packaging" / "macos" / "AppIcon.icns", contents / "Resources" / "AppIcon.icns")
-            for binary in ("iroh-share", "iroh-share-background", "iroh-share-gui", "iroh-share-tui"):
+            for binary in ("iroh-share", "iroh-share-gui", "iroh-share-tui"):
                 shutil.copy2(binaries / binary, contents / "MacOS" / binary)
             with (contents / "Info.plist").open("wb") as file:
                 plistlib.dump({

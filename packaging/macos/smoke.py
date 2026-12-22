@@ -13,6 +13,7 @@ app = home / "Applications/Iroh Share.app"
 state = home / "Library/Application Support/iroh-share"
 config = home / "Library/Application Support/iroh-share-gui"
 agent = home / "Library/LaunchAgents/computer.n0.iroh-share.plist"
+daemon_log = home / "Library/Logs/iroh-share.log"
 logs = root / "installer-test-logs"
 logs.mkdir(exist_ok=True)
 
@@ -56,7 +57,5 @@ try:
     assert (config / "control-client.key").read_bytes() == identity
     print("PASS: per-user package, LaunchAgent, pairing, share, upgrade, uninstall, data retention")
 finally:
-    for name in ("daemon.log", "launcher.log"):
-        file = state / name
-        if file.exists():
-            (logs / name).write_bytes(file.read_bytes())
+    if daemon_log.exists():
+        (logs / daemon_log.name).write_bytes(daemon_log.read_bytes())

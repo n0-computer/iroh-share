@@ -10,7 +10,13 @@ if [ "${1:-}" != '--yes' ]; then
     case "$answer" in y|Y|yes|YES) ;; *) exit 0 ;; esac
 fi
 app="$HOME/Applications/Iroh Share.app"
-"$app/Contents/MacOS/iroh-share-background" remove-agent
+cli="$app/Contents/MacOS/iroh-share"
+# Exit code 4 means that no service is installed.
+status=0
+"$cli" service status --user >/dev/null || status=$?
+if [ "$status" -ne 4 ]; then
+    "$cli" service uninstall --user --yes
+fi
 # Remove only the installed app and its own uninstaller, never user data.
 /bin/rm -rf "$app"
 /bin/rm -f "$HOME/Applications/Uninstall Iroh Share.command"

@@ -31,20 +31,24 @@ InfoBeforeFile=install-info.txt
 
 [Files]
 Source: "{#BuildDir}\iroh-share.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#BuildDir}\iroh-share-background.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BuildDir}\iroh-share-gui.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BuildDir}\iroh-share-tui.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\iroh-share-proto\UI.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "iroh-share.ico"; DestDir: "{app}"; Flags: ignoreversion
 
+[InstallDelete]
+; Iroh Share 0.1.15 and older ran the daemon through this helper.
+Type: files; Name: "{app}\iroh-share-background.exe"
+
 [Registry]
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Iroh Share"; ValueData: """{app}\iroh-share-background.exe"""; Flags: uninsdeletevalue
+; The login entry of 0.1.15 and older. The service install writes its own.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Iroh Share"; Flags: deletevalue
 
 [Icons]
 Name: "{group}\Iroh Share"; Filename: "{app}\iroh-share-gui.exe"; WorkingDir: "{app}"; IconFilename: "{app}\iroh-share.ico"
-Name: "{group}\Start background daemon"; Filename: "{app}\iroh-share-background.exe"; WorkingDir: "{app}"; IconFilename: "{app}\iroh-share.ico"
-Name: "{group}\Stop background daemon"; Filename: "{app}\iroh-share-background.exe"; Parameters: "stop"; WorkingDir: "{app}"; IconFilename: "{app}\iroh-share.ico"
+Name: "{group}\Start background daemon"; Filename: "{app}\iroh-share.exe"; Parameters: "service start --user"; WorkingDir: "{app}"; IconFilename: "{app}\iroh-share.ico"
+Name: "{group}\Stop background daemon"; Filename: "{app}\iroh-share.exe"; Parameters: "service stop --user"; WorkingDir: "{app}"; IconFilename: "{app}\iroh-share.ico"
 Name: "{group}\Get Iroh Link Gateway"; Filename: "https://github.com/n0-computer/iroh-content-discovery/releases/latest"
 Name: "{group}\Uninstall Iroh Share"; Filename: "{uninstallexe}"
 
@@ -53,27 +57,52 @@ Filename: "{app}\iroh-share-gui.exe"; Description: "Open Iroh Share"; Flags: now
 Filename: "https://github.com/n0-computer/iroh-content-discovery/releases/latest"; Description: "Get Iroh Link Gateway to browse blake3.net and pkarr.net links"; Flags: shellexec nowait postinstall skipifsilent
 
 [Code]
+const
+  { The exit code of `iroh-share service status` when no service is installed. }
+  NotInstalled = 4;
+
+function RunCli(Parameters: String; var Code: Integer): Boolean;
+begin
+  Result := Exec(ExpandConstant('{app}\iroh-share.exe'), Parameters, '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
+function IsServiceInstalled(): Boolean;
+var
+  Code: Integer;
+begin
+  Result := False;
+  if FileExists(ExpandConstant('{app}\iroh-share.exe')) then
+    Result := RunCli('service status --user', Code) and (Code <> NotInstalled);
+end;
+
 function StopDaemon(): Boolean;
 var
   Code: Integer;
   Helper: String;
 begin
-  Helper := ExpandConstant('{app}\iroh-share-background.exe');
   Result := True;
+  { Iroh Share 0.1.15 and older ran the daemon through this helper. }
+  Helper := ExpandConstant('{app}\iroh-share-background.exe');
   if FileExists(Helper) then
-    Result := Exec(Helper, 'stop', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
+    Result := Exec(Helper, 'stop', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0)
+  else if IsServiceInstalled() then
+    Result := RunCli('service stop --user', Code) and (Code = 0);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
   if not StopDaemon() then
-    Result := 'The background daemon could not be stopped. Close it and retry. Details are in %LOCALAPPDATA%\iroh-share\launcher.log.';
+    Result := 'The background daemon could not be stopped. Close it and retry. Details are in %LOCALAPPDATA%\iroh-share\iroh-share.log.';
 end;
 
 function InitializeUninstall(): Boolean;
+var
+  Code: Integer;
 begin
-  Result := StopDaemon();
+  Result := True;
+  if IsServiceInstalled() then
+    Result := RunCli('service uninstall --user --yes', Code) and (Code = 0);
   if not Result then
     SuppressibleMsgBox('The daemon could not be stopped. Close it and retry uninstalling. Your data has not been removed.', mbError, MB_OK, IDOK);
 end;
@@ -81,10 +110,14 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Code: Integer;
+  Ok: Boolean;
 begin
   if CurStep = ssPostInstall then
   begin
-    if not Exec(ExpandConstant('{app}\iroh-share-background.exe'), '--setup-gui', '', SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then
-      SuppressibleMsgBox('Iroh Share is installed, but background setup failed. See %LOCALAPPDATA%\iroh-share\launcher.log, then run iroh-share-background.exe --setup-gui to retry.', mbError, MB_OK, IDOK);
+    Ok := RunCli('service install --user --inplace --yes', Code) and (Code = 0);
+    if Ok then
+      Ok := RunCli('control pair-gui', Code) and (Code = 0);
+    if not Ok then
+      SuppressibleMsgBox('Iroh Share is installed, but background setup failed. Details are in %LOCALAPPDATA%\iroh-share\iroh-share.log. To retry, run iroh-share.exe service install --user --inplace, then iroh-share.exe control pair-gui.', mbError, MB_OK, IDOK);
   end;
 end;

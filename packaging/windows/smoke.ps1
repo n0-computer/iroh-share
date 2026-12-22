@@ -19,11 +19,11 @@ function Invoke-IrohShare([string[]] $arguments) {
 }
 try {
     Install 'install'
-    foreach ($name in @('iroh-share.exe', 'iroh-share-background.exe', 'iroh-share-gui.exe', 'iroh-share-tui.exe')) {
+    foreach ($name in @('iroh-share.exe', 'iroh-share-gui.exe', 'iroh-share-tui.exe')) {
         if (!(Test-Path "$app/$name")) { throw "Missing $name" }
     }
-    $startup = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').'Iroh Share'
-    if ($startup -ne "`"$app\iroh-share-background.exe`"") { throw "Wrong login command: $startup" }
+    $startup = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').'iroh-share'
+    if (!$startup -or !$startup.Contains("$app\iroh-share.exe")) { throw "Wrong login command: $startup" }
     Invoke-IrohShare -arguments @('list') | Out-Null
     if (!(Test-Path "$config/client.json")) { throw 'GUI was not paired' }
     $clientConfig = Get-Content "$config/client.json" -Raw
@@ -48,11 +48,9 @@ try {
     if ($process.ExitCode -ne 0) { throw 'Uninstall failed' }
     if (Test-Path "$app/iroh-share.exe") { throw 'Uninstall left installed binary' }
     if (Test-Path "$state/control.addr") { throw 'Uninstall did not stop daemon' }
-    if (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Iroh Share' -ErrorAction SilentlyContinue) { throw 'Uninstall left login entry' }
+    if (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'iroh-share' -ErrorAction SilentlyContinue) { throw 'Uninstall left login entry' }
     if (!(Test-Path $source) -or !(Test-Path "$state/names.json") -or !(Test-Path "$config/control-client.key")) { throw 'Uninstall removed user data' }
     Write-Host 'PASS: install, local pairing, login registration, share, upgrade, graceful uninstall, and data retention'
 } finally {
-    foreach ($name in @('daemon.log', 'launcher.log')) {
-        if (Test-Path "$state/$name") { Copy-Item "$state/$name" $logs }
-    }
+    if (Test-Path "$state/iroh-share.log") { Copy-Item "$state/iroh-share.log" $logs }
 }
