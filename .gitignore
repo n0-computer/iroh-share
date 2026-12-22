@@ -3,3 +3,4 @@
 /dist
 /installer-test-logs
 __pycache__/
+/packaging/windows/generated

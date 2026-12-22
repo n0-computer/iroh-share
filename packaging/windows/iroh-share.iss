@@ -52,68 +52,39 @@ Name: "{group}\Uninstall Iroh Share"; Filename: "{uninstallexe}"
 Filename: "{app}\iroh-share-gui.exe"; Description: "Open Iroh Share"; Flags: nowait postinstall skipifsilent
 Filename: "https://github.com/n0-computer/iroh-content-discovery/releases/latest"; Description: "Get Iroh Link Gateway to browse blake3.net and pkarr.net links"; Flags: shellexec nowait postinstall skipifsilent
 
+; The service's lifecycle comes from n0-daemon: build.ps1 writes the include
+; with `iroh-share service package-files`. Its own events would run the stop
+; command with the binary of 0.1.15, which does not have it, so these events
+; stop that version's helper first.
+; TODO: drop these events once n0-daemon's include stops a pre-n0-daemon version itself.
+#define N0DaemonOwnEvents
+#include "generated\n0-daemon.iss"
+
 [Code]
-const
-  { The exit code of `iroh-share service status` when no service is installed. }
-  NotInstalled = 4;
-
-function RunCli(Parameters: String; var Code: Integer): Boolean;
-begin
-  Result := Exec(ExpandConstant('{app}\iroh-share.exe'), Parameters, '', SW_HIDE, ewWaitUntilTerminated, Code);
-end;
-
-function IsServiceInstalled(): Boolean;
-var
-  Code: Integer;
-begin
-  Result := False;
-  if FileExists(ExpandConstant('{app}\iroh-share.exe')) then
-    Result := RunCli('service status --user', Code) and (Code <> NotInstalled);
-end;
-
-function StopDaemon(): Boolean;
+function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Code: Integer;
   Helper: String;
 begin
-  Result := True;
-  { Iroh Share 0.1.15 and older ran the daemon through this helper. }
   Helper := ExpandConstant('{app}\iroh-share-background.exe');
   if FileExists(Helper) then
-    Result := Exec(Helper, 'stop', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0)
-  else if IsServiceInstalled() then
-    Result := RunCli('service stop --user', Code) and (Code = 0);
-end;
-
-function PrepareToInstall(var NeedsRestart: Boolean): String;
-begin
-  Result := '';
-  if not StopDaemon() then
-    Result := 'The background daemon could not be stopped. Close it and retry. Details are in %LOCALAPPDATA%\iroh-share\iroh-share.log.';
-end;
-
-function InitializeUninstall(): Boolean;
-var
-  Code: Integer;
-begin
-  Result := True;
-  if IsServiceInstalled() then
-    Result := RunCli('service uninstall --user --yes', Code) and (Code = 0);
-  if not Result then
-    SuppressibleMsgBox('The daemon could not be stopped. Close it and retry uninstalling. Your data has not been removed.', mbError, MB_OK, IDOK);
+  begin
+    Result := '';
+    if not (Exec(Helper, 'stop', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0)) then
+      Result := 'The background daemon could not be stopped. Close it and retry.';
+  end
+  else
+    Result := N0DaemonPrepareToInstall();
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
-var
-  Code: Integer;
-  Ok: Boolean;
 begin
   if CurStep = ssPostInstall then
-  begin
-    Ok := RunCli('service install --user --inplace --yes', Code) and (Code = 0);
-    if Ok then
-      Ok := RunCli('control pair-gui', Code) and (Code = 0);
-    if not Ok then
-      SuppressibleMsgBox('Iroh Share is installed, but background setup failed. Details are in %LOCALAPPDATA%\iroh-share\iroh-share.log. To retry, run iroh-share.exe service install --user --inplace, then iroh-share.exe control pair-gui.', mbError, MB_OK, IDOK);
-  end;
+    if not N0DaemonInstall() then
+      Log('The service did not start.');
+end;
+
+function InitializeUninstall(): Boolean;
+begin
+  Result := N0DaemonUninstall();
 end;

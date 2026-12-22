@@ -8,7 +8,10 @@ if (!(Test-Path $compiler)) {
     if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
 }
 if (!(Test-Path $compiler)) { throw 'Inno Setup compiler not found' }
-& $compiler "/DAppVersion=$version" "/DBuildDir=$root\target\x86_64-pc-windows-msvc\release" "$PSScriptRoot\iroh-share.iss"
+$build = "$root\target\x86_64-pc-windows-msvc\release"
+& "$build\iroh-share.exe" service package-files --format inno --binary iroh-share.exe --arch x86_64 --after-install 'control pair-gui' -o "$PSScriptRoot\generated"
+if ($LASTEXITCODE -ne 0) { throw 'Writing the n0-daemon include failed' }
+& $compiler "/DAppVersion=$version" "/DBuildDir=$build" "$PSScriptRoot\iroh-share.iss"
 if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
 $installer = Get-Item "$root/dist/iroh-share-$version-windows-x64-setup.exe"
 $hash = (Get-FileHash $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
