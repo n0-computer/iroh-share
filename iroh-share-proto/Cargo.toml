@@ -21,12 +21,9 @@ iroh.workspace = true
 
 [features]
 default = []
-client = ["dep:anyhow", "dep:dirs", "dep:tokio", "dep:serde_json", "dep:rand", "dep:rustix"]
+client = ["dep:anyhow", "dep:tokio", "dep:serde_json", "dep:rand", "dep:rustix"]
 
 [dependencies.anyhow]
-workspace = true
-optional = true
-[dependencies.dirs]
 workspace = true
 optional = true
 [dependencies.tokio]

@@ -16,13 +16,6 @@ pub fn is_unsupported(err: &anyhow::Error) -> bool {
         .any(crate::is_unsupported_request)
 }
 
-pub fn default_state_dir() -> Result<PathBuf> {
-    dirs::state_dir()
-        .or_else(dirs::data_local_dir)
-        .map(|base| base.join("iroh-share"))
-        .context("cannot determine the user state directory; provide --state-dir")
-}
-
 #[derive(Clone)]
 pub struct ControlClient {
     client: Client<ControlProtocol>,

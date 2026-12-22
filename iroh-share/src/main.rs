@@ -10,11 +10,13 @@ use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use iroh::{endpoint::presets, protocol::Router, Endpoint};
 use iroh_blobs::{store::fs::FsStore, BlobsProtocol, Hash};
+use iroh_share_proto::client::ControlClient;
 use iroh_share_proto::{
     ControlMessage, DiscoveryMode, DownloadSource, Job, JobKind, JobState, NameTarget, RpcResult,
     Url, WatchEvent,
 };
 use irpc::WithChannels;
+use n0_daemon::{Daemon, DaemonCommand, DaemonCtx, Scope};
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
@@ -22,9 +24,18 @@ use std::{
 };
 use tokio::sync::{mpsc, watch};
 
+/// The name of the program, its service and its directories.
+const NAME: &str = "iroh-share";
+
+/// The launchd label of the service, and the bundle identifier of the macOS app.
+const LABEL: &str = "computer.n0.iroh-share";
+
+/// How long `control pair-gui` waits for the daemon to answer.
+const READY_TIMEOUT: Duration = Duration::from_secs(45);
+
 #[derive(Parser)]
 struct Args {
-    /// State directory (defaults to the platform's per-user iroh-share directory).
+    /// State directory. Defaults to the data directory of the user service.
     #[arg(long)]
     state_dir: Option<PathBuf>,
     #[command(subcommand)]
@@ -33,11 +44,12 @@ struct Args {
 
 #[derive(Subcommand)]
 enum CommandLine {
+    /// Run the daemon in the foreground, as the service does.
     Daemon {
         /// Disable public Mainline announcements; direct tickets still work.
         #[arg(long)]
         no_announce: bool,
-        /// Do not print a first-start invitation (for background launchers).
+        /// Do not print a first-start invitation (for the service).
         #[arg(long)]
         no_pairing_ticket: bool,
         /// Public folder for ticket imports (defaults to Downloads/Iroh Share).
@@ -75,6 +87,11 @@ enum CommandLine {
     Remove {
         id: u64,
     },
+    /// Install and control the daemon as a service, started at login.
+    Service {
+        #[command(subcommand)]
+        op: DaemonCommand,
+    },
 }
 
 #[derive(Subcommand)]
@@ -91,6 +108,12 @@ enum ControlCommand {
     },
     Revoke {
         endpoint: iroh_share_proto::EndpointId,
+    },
+    /// Pair this account's GUI with the local daemon, unless the GUI has a daemon already.
+    PairGui {
+        /// The GUI's config directory. Defaults to the GUI's own.
+        #[arg(long)]
+        gui_config_dir: Option<PathBuf>,
     },
 }
 
@@ -748,7 +771,14 @@ async fn daemon(
     no_announce: bool,
     print_pairing_ticket: bool,
     import_dir: Option<PathBuf>,
+    ctx: DaemonCtx,
 ) -> Result<()> {
+    // Relative paths in requests start at home. A service manager may start the daemon in `/`.
+    if ctx.scope().is_some() {
+        if let Some(home) = dirs::home_dir() {
+            std::env::set_current_dir(home)?;
+        }
+    }
     let imports_dir = match import_dir {
         Some(path) => paths::resolve(&path)?,
         None => dirs::download_dir()
@@ -883,7 +913,7 @@ async fn daemon(
     }
     let mut actor_task = tokio::spawn(actor.run(shutdown_rx));
     tokio::select! {
-        _ = shutdown_signal() => {},
+        _ = ctx.shutdown().cancelled() => {},
         result = &mut actor_task => { result?; },
     }
     let _ = shutdown_tx.send(true);
@@ -903,21 +933,86 @@ async fn daemon(
     Ok(())
 }
 
-async fn shutdown_signal() {
-    #[cfg(unix)]
-    {
-        let mut terminate =
-            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
-                .expect("install SIGTERM handler");
-        tokio::select! {
-            _ = tokio::signal::ctrl_c() => {},
-            _ = terminate.recv() => {},
+/// Returns the daemon's service, as n0-daemon installs and runs it.
+fn service() -> Daemon {
+    Daemon::new(NAME)
+        .label(LABEL)
+        .description("Iroh Share daemon")
+        .version(env!("CARGO_PKG_VERSION"))
+        .bundle_identifier(LABEL)
+        // Every service of the 0.1 installers and the 0.1 systemd example passes this flag.
+        .legacy_marker("--no-pairing-ticket")
+        .args(["daemon", "--no-pairing-ticket"])
+}
+
+/// Returns the data directory of the user service, the default state directory.
+fn default_state_dir() -> Result<PathBuf> {
+    let dirs = service()
+        .dirs(Scope::User)
+        .context("cannot determine the state directory; provide --state-dir")?;
+    Ok(dirs.data)
+}
+
+/// Runs a service command, such as `install`, for the daemon's user service.
+async fn run_service_command(op: DaemonCommand) -> Result<()> {
+    // Calls to the service manager block, so the command runs on a blocking thread.
+    let outcome = tokio::task::spawn_blocking(move || {
+        let service = service();
+        // The daemon shares the files of one account, so it runs as that account.
+        anyhow::ensure!(
+            op.scope(&service)? == Scope::User,
+            "iroh-share runs only as a service of your own account. Run the command \
+             without sudo and without --system."
+        );
+        let outcome = op.run(&service)?;
+        Ok::<_, anyhow::Error>(outcome)
+    })
+    .await??;
+    if outcome.exit_code() != 0 {
+        std::process::exit(outcome.exit_code());
+    }
+    Ok(())
+}
+
+/// Pairs the GUI with its config in `config` with the local daemon.
+///
+/// A GUI with a daemon already, local or remote, stays as it is. `config`
+/// defaults to the GUI's own config directory.
+async fn pair_gui(state_dir: &Path, config: Option<PathBuf>) -> Result<()> {
+    let config = config
+        .or_else(|| dirs::config_dir().map(|dir| dir.join("iroh-share-gui")))
+        .context("cannot determine the GUI's config directory")?;
+    let owner = wait_for_owner(state_dir).await?;
+    let result = async {
+        if iroh_share_proto::client::configured_endpoint(&config)?.is_none() {
+            let ticket = owner.create_pairing_ticket().await?;
+            iroh_share_proto::client::pair(&config, &ticket).await?;
+            std::fs::write(config.join("local-endpoint"), ticket.addr.id.to_string())?;
         }
+        Ok(())
     }
-    #[cfg(not(unix))]
-    {
-        let _ = tokio::signal::ctrl_c().await;
-    }
+    .await;
+    owner.close().await;
+    result
+}
+
+/// Connects to the local daemon as its owner, and waits for it to answer.
+async fn wait_for_owner(state_dir: &Path) -> Result<ControlClient> {
+    tokio::time::timeout(READY_TIMEOUT, async {
+        loop {
+            let attempt = async {
+                let owner = ControlClient::connect_local(state_dir).await?;
+                owner.list().await?;
+                Ok::<_, anyhow::Error>(owner)
+            };
+            if let Ok(Ok(owner)) = tokio::time::timeout(Duration::from_secs(2), attempt).await {
+                break owner;
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .context("the daemon did not become ready; see `iroh-share service logs`")
 }
 
 async fn client(state_dir: &Path, command: CommandLine) -> Result<()> {
@@ -949,7 +1044,9 @@ async fn client(state_dir: &Path, command: CommandLine) -> Result<()> {
     let result = async {
         match command {
             CommandLine::Control { command } => match command {
-                ControlCommand::Id | ControlCommand::Endpoint => unreachable!(),
+                ControlCommand::Id | ControlCommand::Endpoint | ControlCommand::PairGui { .. } => {
+                    unreachable!()
+                }
                 ControlCommand::Stop => client.shutdown().await?,
                 ControlCommand::Pair => println!("{}", client.create_pairing_ticket().await?),
                 ControlCommand::Allow { endpoint } => client.allow_control(endpoint).await?,
@@ -1031,7 +1128,7 @@ async fn client(state_dir: &Path, command: CommandLine) -> Result<()> {
                 }
                 NameCommand::Remove { label } => client.remove_name(label).await?,
             },
-            CommandLine::Daemon { .. } => unreachable!(),
+            CommandLine::Daemon { .. } | CommandLine::Service { .. } => unreachable!(),
         }
         Ok(())
     }
@@ -1050,18 +1147,34 @@ async fn main() -> Result<()> {
         )
         .with_writer(std::io::stderr)
         .init();
-    let args = Args::parse();
-    let state_dir = match args.state_dir {
-        Some(path) => path,
-        None => iroh_share_proto::client::default_state_dir()?,
-    };
-    match args.command {
+    let Args { state_dir, command } = Args::parse();
+    match command {
         CommandLine::Daemon {
             no_announce,
             no_pairing_ticket,
             import_dir,
-        } => daemon(&state_dir, no_announce, !no_pairing_ticket, import_dir).await,
-        command => client(&state_dir, command).await,
+        } => {
+            service()
+                .serve(move |ctx| async move {
+                    let state_dir = match state_dir.or_else(|| Some(ctx.dirs()?.data.clone())) {
+                        Some(dir) => dir,
+                        None => default_state_dir()?,
+                    };
+                    daemon(&state_dir, no_announce, !no_pairing_ticket, import_dir, ctx).await
+                })
+                .await
+        }
+        CommandLine::Service { op } => run_service_command(op).await,
+        CommandLine::Control {
+            command: ControlCommand::PairGui { gui_config_dir },
+        } => {
+            pair_gui(
+                &state_dir.map_or_else(default_state_dir, Ok)?,
+                gui_config_dir,
+            )
+            .await
+        }
+        command => client(&state_dir.map_or_else(default_state_dir, Ok)?, command).await,
     }
 }
 

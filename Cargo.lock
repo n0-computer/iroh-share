@@ -1387,6 +1387,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "embed-manifest"
+version = "1.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ba92c8f4591bf29f89716b45e5f5f56577adbb81426e5620c6e994da7c88bb7a"
+
+[[package]]
 name = "embedded-io"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2740,6 +2746,7 @@ dependencies = [
  "blake3",
  "clap",
  "dirs",
+ "embed-manifest",
  "hex",
  "hickory-proto",
  "iroh",
@@ -2747,10 +2754,10 @@ dependencies = [
  "iroh-mainline-endpoint-discovery",
  "iroh-share-proto",
  "irpc",
+ "n0-daemon",
  "n0-future",
  "n0-mainline",
  "pkarr",
- "plist",
  "rand 0.10.3",
  "serde",
  "serde_json",
@@ -2787,7 +2794,6 @@ name = "iroh-share-proto"
 version = "0.1.15"
 dependencies = [
  "anyhow",
- "dirs",
  "iroh",
  "iroh-blobs",
  "iroh-tickets",
@@ -3277,6 +3283,24 @@ checksum = "bb85c154ba489f01b25c0d36ae69a87e4a1c73a72631fc6c0eb6dde34a73e44b"
 dependencies = [
  "num-traits",
  "pxfm",
+]
+
+[[package]]
+name = "n0-daemon"
+version = "0.1.0"
+source = "git+https://github.com/n0-computer/n0-daemon?rev=0c952150297745c0118ac190fea09a366b512e9f#0c952150297745c0118ac190fea09a366b512e9f"
+dependencies = [
+ "clap",
+ "derive_more",
+ "n0-error",
+ "plist",
+ "rustix 1.1.4",
+ "shell-escape",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "windows-service",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -5322,6 +5346,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "shell-escape"
+version = "0.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "45bb67a18fa91266cc7807181f62f9178a6873bfad7dc788c42e6430db40184f"
+
+[[package]]
 name = "shlex"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6769,6 +6799,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7781fa89eaf60850ac3d2da7af8e5242a5ea78d1a11c49bf2910bb5a73853eb5"
 dependencies = [
  "windows-link",
+]
+
+[[package]]
+name = "windows-service"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "857224b3b211c6f3616921f081ee54721ee3ad2ace2fac6a6337e032f7b4dcf2"
+dependencies = [
+ "bitflags 2.13.2",
+ "widestring",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
