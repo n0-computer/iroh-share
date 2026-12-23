@@ -60,7 +60,7 @@ jobs:
       # packaging/smoke.py after the install, the upgrade and the uninstall, and
       # uploads the files for the release.
       - name: Build and test the release files
-        uses: n0-computer/n0-daemon/.github/actions/package@10e660a50985cdb8f7f56dc68decb1feb12e7351 # Frando/packaging
+        uses: n0-computer/n0-daemon/.github/actions/package@cdb9a76e39bbfac5fc9ba064b611fd8367564209 # Frando/packaging
         with:
           config: packaging/package.toml
           binaries: target
@@ -99,6 +99,6 @@ jobs:
     steps:
       # It downloads every n0-packages- artifact, writes one SHA256SUMS over them,
       # and starts the release notes with the downloads.
-      - uses: n0-computer/n0-daemon/.github/actions/release@10e660a50985cdb8f7f56dc68decb1feb12e7351 # Frando/packaging
+      - uses: n0-computer/n0-daemon/.github/actions/release@cdb9a76e39bbfac5fc9ba064b611fd8367564209 # Frando/packaging
         with:
           config: packaging/package.toml

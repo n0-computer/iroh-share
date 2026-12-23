@@ -21,7 +21,7 @@ Download the latest [release][releases]:
 - **macOS** (Apple silicon) and **Windows** (x64): installers that set up the
   daemon for your account, start it at login, and connect the desktop app. They
   are not signed, so macOS and Windows ask you to approve them. If the setup
-  fails on Windows, run `iroh-share.exe service install --user --inplace` and
+  fails on Windows, run `iroh-share.exe service install --user --in-place` and
   then `iroh-share.exe control pair-gui` in the install folder. To remove Iroh
   Share, run `~/Applications/Uninstall Iroh Share.command` on macOS, or
   uninstall it in the Windows settings. Your data and settings stay.
