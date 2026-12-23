@@ -957,7 +957,6 @@ fn default_state_dir() -> Result<PathBuf> {
 
 /// Runs a service command, such as `install`, for the daemon's user service.
 async fn run_service_command(op: DaemonCommand) -> Result<()> {
-    // Calls to the service manager block, so the command runs on a blocking thread.
     let outcome = tokio::task::spawn_blocking(move || {
         let service = service();
         // The daemon shares the files of one account, so it runs as that account.
@@ -966,14 +965,10 @@ async fn run_service_command(op: DaemonCommand) -> Result<()> {
             "iroh-share runs only as a service of your own account. Run the command \
              without sudo and without --system."
         );
-        let outcome = op.run(&service)?;
-        Ok::<_, anyhow::Error>(outcome)
+        anyhow::Ok(op.run(&service)?)
     })
     .await??;
-    if outcome.exit_code() != 0 {
-        std::process::exit(outcome.exit_code());
-    }
-    Ok(())
+    std::process::exit(outcome.exit_code());
 }
 
 /// Pairs the GUI with its config in `config` with the local daemon.
@@ -1150,6 +1145,10 @@ async fn main() -> Result<()> {
         .with_writer(std::io::stderr)
         .init();
     let Args { state_dir, command } = Args::parse();
+    if let CommandLine::Service { op } = command {
+        return run_service_command(op).await;
+    }
+    let state_dir = state_dir.map_or_else(default_state_dir, Ok)?;
     match command {
         CommandLine::Daemon {
             no_announce,
@@ -1158,25 +1157,14 @@ async fn main() -> Result<()> {
         } => {
             service()
                 .serve(move |ctx| async move {
-                    let state_dir = match state_dir.or_else(|| Some(ctx.dirs()?.data.clone())) {
-                        Some(dir) => dir,
-                        None => default_state_dir()?,
-                    };
                     daemon(&state_dir, no_announce, !no_pairing_ticket, import_dir, ctx).await
                 })
                 .await
         }
-        CommandLine::Service { op } => run_service_command(op).await,
         CommandLine::Control {
             command: ControlCommand::PairGui { gui_config_dir },
-        } => {
-            pair_gui(
-                &state_dir.map_or_else(default_state_dir, Ok)?,
-                gui_config_dir,
-            )
-            .await
-        }
-        command => client(&state_dir.map_or_else(default_state_dir, Ok)?, command).await,
+        } => pair_gui(&state_dir, gui_config_dir).await,
+        command => client(&state_dir, command).await,
     }
 }
 
