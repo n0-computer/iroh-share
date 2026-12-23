@@ -3,3 +3,11 @@ version: 3
 
 min_age:
   value: 7 # days, matches the dependabot cooldown
+
+rules:
+  # n0-computer's own actions, such as n0-daemon's, pinned to the same rev as
+  # the crate. A new rev is younger than min_age.
+  - ignore: true
+    conditions:
+      - expr: |
+          ActionRepoOwner == "n0-computer"

@@ -53,6 +53,5 @@ On DSM 6, use `sudo` without `-u iroh-share`.
 ## Building
 
 ```sh
-python3 packaging/synology/build.py dist   # needs both *-linux-musl.tar.gz in dist/
-python3 -m unittest discover -s packaging/synology
+python3 packaging/synology/build.py dist   # needs the linux-x64 and linux-arm64 archives in dist/
 ```

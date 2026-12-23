@@ -1,0 +1,33 @@
+name = "iroh-share"
+command = ["service"]
+docs = ["../README.md", "../iroh-share-proto/UI.md"]
+note = "The desktop app connects to the daemon after the install, and the daemon keeps running when you close the app. To open blake3.net and pkarr.net links, install Iroh Link Gateway and its browser extension from https://github.com/n0-computer/iroh-content-discovery/releases/latest."
+executable = "iroh-share-gui"
+# Pairs the desktop app of the account with the daemon, unless it has a daemon already.
+after-install = [["control", "pair-gui"]]
+
+[macos]
+start-stop = false
+# Removes the LaunchAgent of 0.1.15 and older. Remove it a few releases after the
+# switch to n0-daemon.
+hooks = { preinstall = "macos/app-preinstall" }
+
+[macos.info]
+NSDownloadsFolderUsageDescription = "Share files from Downloads and save downloaded content there."
+NSDocumentsFolderUsageDescription = "Share files from Documents and save downloaded content there."
+NSDesktopFolderUsageDescription = "Share files from Desktop and save downloaded content there."
+
+[windows]
+# Fixed for the life of the app, so that upgrades find the earlier install.
+app-id = "A4875C2E-DAE3-4BE1-A517-8B2648D88F86"
+publisher = "n0-computer"
+start-name = "Start background daemon"
+stop-name = "Stop background daemon"
+# Stops the helper of 0.1.15 and older, and removes it. Remove it a few releases
+# after the switch to n0-daemon.
+extra = "windows/extra.iss"
+
+[[windows.run]]
+file = "https://github.com/n0-computer/iroh-content-discovery/releases/latest"
+description = "Get Iroh Link Gateway to browse blake3.net and pkarr.net links"
+shortcut = "Get Iroh Link Gateway"

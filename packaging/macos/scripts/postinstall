@@ -1,9 +1,0 @@
-#!/bin/sh
-set -eu
-if [ "$(id -u)" -eq 0 ]; then
-    echo 'Install Iroh Share for your own user account, without sudo.' >&2
-    exit 1
-fi
-cli="$HOME/Applications/Iroh Share.app/Contents/MacOS/iroh-share"
-"$cli" service install --user --in-place --yes
-"$cli" control pair-gui
