@@ -31,6 +31,40 @@ Endpoint indexers come from the signed server list maintained by n0, a Pkarr
 record resolved through Mainline. Logs go to stderr; set `RUST_LOG` to change the
 default `warn,iroh_share=info` filter. `--no-announce` skips discovery.
 
+## Running as a service
+
+`iroh-share service install` installs the daemon as a service of your account.
+The service starts at login, and keeps running when the frontends close. On
+Linux and macOS, it also restarts after a crash. It uses systemd on Linux,
+launchd on macOS, and a login entry on Windows, and it needs no administrator
+rights. The macOS and Windows installers set it up for you.
+
+```sh
+iroh-share service install     # copy the binary into place and start the service
+iroh-share service status
+iroh-share service logs -f
+iroh-share service stop        # stop until the next login, or until `service start`
+iroh-share service uninstall   # the state and the shared files stay
+```
+
+The install copies the binary to `~/.local/bin`, or to
+`%LOCALAPPDATA%\Programs\iroh-share` on Windows. With `--in-place`, the service
+runs the binary where it is, such as `~/.cargo/bin/iroh-share` after
+`cargo install`. To update the service, run `service install` from the newer
+binary. `service install --manual` prints the commands to run by hand, and
+changes nothing.
+
+The service runs `iroh-share daemon --no-pairing-ticket` in your home
+directory, so relative paths start there. It uses the default state directory,
+so the CLI reaches it without `--state-dir`. It prints no pairing ticket, so run
+`iroh-share control pair` to pair a frontend, or `iroh-share control pair-gui`
+to pair the desktop app of this account.
+
+On Linux, the user service stops when you log out. To start it at boot and keep
+it running, enable lingering for your user: `sudo loginctl enable-linger
+"$USER"`. To add daemon flags, such as `--import-dir`, run
+`systemctl --user edit iroh-share.service` and set a new `ExecStart=`.
+
 ## Desktop GUI
 
 Run `cargo run -p iroh-share-gui --release`. Paste the daemon's one-time ticket

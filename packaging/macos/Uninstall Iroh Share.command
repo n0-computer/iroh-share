@@ -10,7 +10,7 @@ if [ "${1:-}" != '--yes' ]; then
     case "$answer" in y|Y|yes|YES) ;; *) exit 0 ;; esac
 fi
 app="$HOME/Applications/Iroh Share.app"
-"$app/Contents/MacOS/iroh-share-background" remove-agent
+"$app/Contents/MacOS/iroh-share" service uninstall --user --yes --if-installed
 # Remove only the installed app and its own uninstaller, never user data.
 /bin/rm -rf "$app"
 /bin/rm -f "$HOME/Applications/Uninstall Iroh Share.command"

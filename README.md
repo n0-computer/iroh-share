@@ -24,10 +24,10 @@ Download the latest [release][releases]:
   notes.
 - **Synology NAS**: packages for DSM 7 and DSM 6. See the
   [Synology notes](packaging/synology/README.md).
-- **Linux**: static `iroh-share`, `iroh-share-background` and `iroh-share-tui`
-  binaries for x64 and arm64 that run on any distribution, including NAS systems
-  with an old glibc. For a user service, see the
-  [systemd example](packaging/systemd/README.md).
+- **Linux**: static `iroh-share` and `iroh-share-tui` binaries for x64 and
+  arm64 that run on any distribution, including NAS systems with an old glibc.
+  `iroh-share service install` runs the daemon as a user service. See
+  [running as a service](docs/usage.md#running-as-a-service).
 
 Or build from source:
 

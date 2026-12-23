@@ -4,6 +4,9 @@ if [ "$(id -u)" -eq 0 ]; then
     echo 'Install Iroh Share for your own user account, without sudo.' >&2
     exit 1
 fi
+# Iroh Share 0.1.15 and older ran the daemon through this helper. Its own
+# LaunchAgent goes before the new install replaces it. Upgrades from them need
+# this. Remove it a few releases after the switch to n0-daemon.
 helper="$HOME/Applications/Iroh Share.app/Contents/MacOS/iroh-share-background"
 if [ -x "$helper" ]; then
     "$helper" remove-agent

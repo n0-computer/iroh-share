@@ -32,6 +32,7 @@ walkdir.workspace = true
 blake3.workspace = true
 iroh-mainline-endpoint-discovery.workspace = true
 n0-mainline.workspace = true
+n0-daemon.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 iroh-share-proto = { workspace = true, features = ["client"] }
@@ -42,5 +43,5 @@ udp-addr-index = "0.2.0"
 bao-tree = "0.17"
 tempfile.workspace = true
 
-[target.'cfg(target_os = "macos")'.dependencies]
-plist = "1"
+[build-dependencies]
+embed-manifest = "1.5.1"
