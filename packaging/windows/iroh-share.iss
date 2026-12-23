@@ -97,10 +97,10 @@ var
 begin
   if CurStep = ssPostInstall then
   begin
-    Ok := RunCli('service install --user --inplace --yes', Code) and (Code = 0);
+    Ok := RunCli('service install --user --in-place --yes', Code) and (Code = 0);
     if Ok then
       Ok := RunCli('control pair-gui', Code) and (Code = 0);
     if not Ok then
-      SuppressibleMsgBox('Iroh Share is installed, but background setup failed. Details are in %LOCALAPPDATA%\iroh-share\iroh-share.log. To retry, run iroh-share.exe service install --user --inplace, then iroh-share.exe control pair-gui.', mbError, MB_OK, IDOK);
+      SuppressibleMsgBox('Iroh Share is installed, but background setup failed. Details are in %LOCALAPPDATA%\iroh-share\iroh-share.log. To retry, run iroh-share.exe service install --user --in-place, then iroh-share.exe control pair-gui.', mbError, MB_OK, IDOK);
   end;
 end;

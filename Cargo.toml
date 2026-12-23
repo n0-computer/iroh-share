@@ -33,7 +33,7 @@ walkdir = "2"
 blake3 = "1"
 iroh-mainline-endpoint-discovery = "0.2.0"
 n0-mainline = "0.8.0"
-n0-daemon = { git = "https://github.com/n0-computer/n0-daemon", rev = "044300bbe8a3335b30abb66f754553ba7317d023", features = ["clap"] }
+n0-daemon = { git = "https://github.com/n0-computer/n0-daemon", rev = "8cc46f962ee90b81c1378fb9f650a4b73d9ccdca", features = ["clap"] }
 
 tempfile = "3"
 crossterm = { version = "0.29", features = ["event-stream"] }

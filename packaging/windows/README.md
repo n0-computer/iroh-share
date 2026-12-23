@@ -19,7 +19,7 @@ versions of Windows show a console window for a moment.
 
 Windows **Settings → Apps → Startup** lists the service as Iroh Share, and
 controls whether it starts at login. To retry the setup, run
-`iroh-share.exe service install --user --inplace` and then
+`iroh-share.exe service install --user --in-place` and then
 `iroh-share.exe control pair-gui` in the install folder. The log is
 `%LOCALAPPDATA%\iroh-share\iroh-share.log`. Once it is larger than 5 MiB, its
 contents move to `iroh-share.previous.log`.

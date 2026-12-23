@@ -5,5 +5,5 @@ if [ "$(id -u)" -eq 0 ]; then
     exit 1
 fi
 cli="$HOME/Applications/Iroh Share.app/Contents/MacOS/iroh-share"
-"$cli" service install --user --inplace --yes
+"$cli" service install --user --in-place --yes
 "$cli" control pair-gui

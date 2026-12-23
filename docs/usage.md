@@ -48,7 +48,7 @@ iroh-share service uninstall   # the state and the shared files stay
 ```
 
 The install copies the binary to `~/.local/bin`, or to
-`%LOCALAPPDATA%\Programs\iroh-share` on Windows. With `--inplace`, the service
+`%LOCALAPPDATA%\Programs\iroh-share` on Windows. With `--in-place`, the service
 runs the binary where it is, such as `~/.cargo/bin/iroh-share` after
 `cargo install`. To update the service, run `service install` from the newer
 binary. `service install --manual` prints the commands to run by hand, and

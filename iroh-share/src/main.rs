@@ -913,7 +913,7 @@ async fn daemon(
     }
     let mut actor_task = tokio::spawn(actor.run(shutdown_rx));
     tokio::select! {
-        _ = ctx.shutdown().cancelled() => {},
+        _ = ctx.shutdown_token().cancelled() => {},
         result = &mut actor_task => { result?; },
     }
     let _ = shutdown_tx.send(true);
@@ -941,6 +941,7 @@ fn service() -> Daemon {
         .description("Iroh Share daemon")
         .version(env!("CARGO_PKG_VERSION"))
         .bundle_identifier(LABEL)
+        .only_scope(Scope::User)
         // Upgrades from 0.1.15 and older need this: every service they set up passes the flag.
         // Remove it a few releases after the switch to n0-daemon.
         .legacy_marker("--no-pairing-ticket")
@@ -957,17 +958,7 @@ fn default_state_dir() -> Result<PathBuf> {
 
 /// Runs a service command, such as `install`, for the daemon's user service.
 async fn run_service_command(op: DaemonCommand) -> Result<()> {
-    let outcome = tokio::task::spawn_blocking(move || {
-        let service = service();
-        // The daemon shares the files of one account, so it runs as that account.
-        anyhow::ensure!(
-            op.scope(&service)? == Scope::User,
-            "iroh-share runs only as a service of your own account. Run the command \
-             without sudo and without --system."
-        );
-        anyhow::Ok(op.run(&service)?)
-    })
-    .await??;
+    let outcome = tokio::task::spawn_blocking(move || op.run(&service())).await??;
     std::process::exit(outcome.exit_code());
 }
 
