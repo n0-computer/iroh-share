@@ -8,7 +8,7 @@ Type: files; Name: "{app}\iroh-share-background.exe"
 [Code]
 // The helper of 0.1.15 and older stops before Setup replaces the files. Upgrades
 // from them need this. Remove it a few releases after the switch to n0-daemon.
-function N0DaemonBeforeStop(): String;
+function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Code: Integer;
   Helper: String;
@@ -19,5 +19,3 @@ begin
     if not (Exec(Helper, 'stop', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0)) then
       Result := 'The background daemon could not be stopped. Close it and retry.';
 end;
-
-#define N0DaemonBeforeStop
