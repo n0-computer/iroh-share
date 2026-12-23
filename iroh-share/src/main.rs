@@ -27,8 +27,8 @@ use tokio::sync::{mpsc, watch};
 /// The name of the program, its service and its directories.
 const NAME: &str = "iroh-share";
 
-/// The launchd label of the service, and the bundle identifier of the macOS app.
-const LABEL: &str = "computer.n0.iroh-share";
+/// The reverse-DNS identifier of the app, for its launchd job and its macOS app bundle.
+const IDENTIFIER: &str = "computer.n0.iroh-share";
 
 /// How long `control pair-gui` waits for the daemon to answer.
 const READY_TIMEOUT: Duration = Duration::from_secs(45);
@@ -936,11 +936,10 @@ async fn daemon(
 /// Returns the daemon's service, as n0-daemon installs and runs it.
 fn service() -> Daemon {
     Daemon::new(NAME)
-        .label(LABEL)
+        .identifier(IDENTIFIER)
         .display_name("Iroh Share")
         .description("Iroh Share daemon")
         .version(env!("CARGO_PKG_VERSION"))
-        .bundle_identifier(LABEL)
         .only_scope(Scope::User)
         // Upgrades from 0.1.15 and older need this: every service they set up passes the flag.
         // Remove it a few releases after the switch to n0-daemon.
