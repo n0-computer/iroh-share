@@ -34,10 +34,10 @@ default `warn,iroh_share=info` filter. `--no-announce` skips discovery.
 ## Running as a service
 
 `iroh-share service install` installs the daemon as a service of your account.
-The service starts at login, restarts after a crash, and keeps running when the
-frontends close. It uses systemd on Linux, launchd on macOS, and a login entry
-on Windows, and it needs no administrator rights. The macOS and Windows
-installers set it up for you.
+The service starts at login, and keeps running when the frontends close. On
+Linux and macOS, it also restarts after a crash. It uses systemd on Linux,
+launchd on macOS, and a login entry on Windows, and it needs no administrator
+rights. The macOS and Windows installers set it up for you.
 
 ```sh
 iroh-share service install     # copy the binary into place and start the service
